@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drum Hero - Phase 1</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a2e;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin: 20px 0 5px;
+            background: linear-gradient(135deg, #e94560, #0f3460);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none;
+        }
+
+        #status {
+            font-size: 1rem;
+            margin-bottom: 15px;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        #status.disconnected {
+            background: #e94560;
+            color: #fff;
+        }
+
+        #status.connected {
+            background: #00b894;
+            color: #fff;
+        }
+
+        #status.unsupported {
+            background: #fdcb6e;
+            color: #2d3436;
+        }
+
+        #drum-kit {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            max-width: 900px;
+            padding: 20px;
+        }
+
+        .drum-pad {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            transition: transform 0.05s, box-shadow 0.05s;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            cursor: default;
+        }
+
+        .drum-pad .note-num {
+            font-size: 0.75rem;
+            opacity: 0.6;
+            margin-top: 4px;
+        }
+
+        .drum-pad.hit {
+            transform: scale(1.15);
+            border-color: #fff;
+        }
+
+        /* Individual drum colors */
+        .drum-pad[data-drum="kick"]     { background: radial-gradient(circle, #e94560, #c0392b); box-shadow: 0 0 20px rgba(233,69,96,0.3); }
+        .drum-pad[data-drum="snare"]    { background: radial-gradient(circle, #f39c12, #e67e22); box-shadow: 0 0 20px rgba(243,156,18,0.3); }
+        .drum-pad[data-drum="hihat-c"]  { background: radial-gradient(circle, #00b894, #00a383); box-shadow: 0 0 20px rgba(0,184,148,0.3); }
+        .drum-pad[data-drum="hihat-o"]  { background: radial-gradient(circle, #00cec9, #00b5b1); box-shadow: 0 0 20px rgba(0,206,201,0.3); }
+        .drum-pad[data-drum="tom-hi"]   { background: radial-gradient(circle, #6c5ce7, #5a4bd1); box-shadow: 0 0 20px rgba(108,92,231,0.3); }
+        .drum-pad[data-drum="tom-mid"]  { background: radial-gradient(circle, #a29bfe, #8c82fc); box-shadow: 0 0 20px rgba(162,155,254,0.3); }
+        .drum-pad[data-drum="tom-low"]  { background: radial-gradient(circle, #fd79a8, #e66b99); box-shadow: 0 0 20px rgba(253,121,168,0.3); }
+        .drum-pad[data-drum="crash"]    { background: radial-gradient(circle, #fdcb6e, #f0b93b); box-shadow: 0 0 20px rgba(253,203,110,0.3); }
+        .drum-pad[data-drum="ride"]     { background: radial-gradient(circle, #74b9ff, #5ba8f5); box-shadow: 0 0 20px rgba(116,185,255,0.3); }
+
+        .drum-pad.hit[data-drum="kick"]     { box-shadow: 0 0 60px rgba(233,69,96,0.8), inset 0 0 30px rgba(255,255,255,0.3); }
+        .drum-pad.hit[data-drum="snare"]    { box-shadow: 0 0 60px rgba(243,156,18,0.8), inset 0 0 30px rgba(255,255,255,0.3); }
+        .drum-pad.hit[data-drum="hihat-c"]  { box-shadow: 0 0 60px rgba(0,184,148,0.8), inset 0 0 30px rgba(255,255,255,0.3); }
+        .drum-pad.hit[data-drum="hihat-o"]  { box-shadow: 0 0 60px rgba(0,206,201,0.8), inset 0 0 30px rgba(255,255,255,0.3); }
+        .drum-pad.hit[data-drum="tom-hi"]   { box-shadow: 0 0 60px rgba(108,92,231,0.8), inset 0 0 30px rgba(255,255,255,0.3); }
+        .drum-pad.hit[data-drum="tom-mid"]  { box-shadow: 0 0 60px rgba(162,155,254,0.8), inset 0 0 30px rgba(255,255,255,0.3); }
+        .drum-pad.hit[data-drum="tom-low"]  { box-shadow: 0 0 60px rgba(253,121,168,0.8), inset 0 0 30px rgba(255,255,255,0.3); }
+        .drum-pad.hit[data-drum="crash"]    { box-shadow: 0 0 60px rgba(253,203,110,0.8), inset 0 0 30px rgba(255,255,255,0.3); }
+        .drum-pad.hit[data-drum="ride"]     { box-shadow: 0 0 60px rgba(116,185,255,0.8), inset 0 0 30px rgba(255,255,255,0.3); }
+
+        #hit-log {
+            margin-top: 15px;
+            width: 90%;
+            max-width: 700px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 12px 20px;
+            max-height: 150px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+        }
+
+        #hit-log .log-entry {
+            padding: 2px 0;
+            opacity: 0.8;
+        }
+
+        #hit-log .log-entry:last-child {
+            opacity: 1;
+            font-weight: 600;
+        }
+
+        .velocity-bar {
+            position: absolute;
+            bottom: 8px;
+            width: 60%;
+            height: 4px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .velocity-fill {
+            height: 100%;
+            background: #fff;
+            border-radius: 2px;
+            transition: width 0.05s;
+            width: 0%;
+        }
+
+        #unknown-hits {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #b2bec3;
+            text-align: center;
+        }
+
+        .instructions {
+            margin: 10px 0;
+            font-size: 0.9rem;
+            color: #b2bec3;
+            text-align: center;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <h1>DRUM HERO</h1>
+    <div id="status" class="disconnected">No MIDI device connected</div>
+    <p class="instructions">Connect your DTX452K via USB and hit a pad!</p>
+
+    <div id="drum-kit">
+        <div class="drum-pad" data-drum="crash" data-notes="49,55,57">
+            CRASH
+            <span class="note-num">49</span>
+            <div class="velocity-bar"><div class="velocity-fill"></div></div>
+        </div>
+        <div class="drum-pad" data-drum="ride" data-notes="51,53,59">
+            RIDE
+            <span class="note-num">51</span>
+            <div class="velocity-bar"><div class="velocity-fill"></div></div>
+        </div>
+        <div class="drum-pad" data-drum="hihat-c" data-notes="42,22">
+            HI-HAT<br>CLOSED
+            <span class="note-num">42</span>
+            <div class="velocity-bar"><div class="velocity-fill"></div></div>
+        </div>
+        <div class="drum-pad" data-drum="hihat-o" data-notes="46,26">
+            HI-HAT<br>OPEN
+            <span class="note-num">46</span>
+            <div class="velocity-bar"><div class="velocity-fill"></div></div>
+        </div>
+        <div class="drum-pad" data-drum="tom-hi" data-notes="48,50">
+            TOM HI
+            <span class="note-num">48</span>
+            <div class="velocity-bar"><div class="velocity-fill"></div></div>
+        </div>
+        <div class="drum-pad" data-drum="snare" data-notes="38,40,37">
+            SNARE
+            <span class="note-num">38</span>
+            <div class="velocity-bar"><div class="velocity-fill"></div></div>
+        </div>
+        <div class="drum-pad" data-drum="tom-mid" data-notes="45,47">
+            TOM MID
+            <span class="note-num">45</span>
+            <div class="velocity-bar"><div class="velocity-fill"></div></div>
+        </div>
+        <div class="drum-pad" data-drum="tom-low" data-notes="41,43">
+            TOM LOW
+            <span class="note-num">41</span>
+            <div class="velocity-bar"><div class="velocity-fill"></div></div>
+        </div>
+        <div class="drum-pad" data-drum="kick" data-notes="36">
+            KICK
+            <span class="note-num">36</span>
+            <div class="velocity-bar"><div class="velocity-fill"></div></div>
+        </div>
+    </div>
+
+    <div id="unknown-hits"></div>
+    <div id="hit-log"></div>
+
+    <script>
+        const drumPads = document.querySelectorAll('.drum-pad');
+        const statusEl = document.getElementById('status');
+        const hitLog = document.getElementById('hit-log');
+        const unknownHitsEl = document.getElementById('unknown-hits');
+
+        // Build a lookup: MIDI note number -> drum pad element
+        const noteTopad = {};
+        drumPads.forEach(pad => {
+            const notes = pad.dataset.notes.split(',').map(Number);
+            notes.forEach(n => { noteTopad[n] = pad; });
+        });
+
+        // Track unknown note numbers we've seen
+        const unknownNotes = new Set();
+
+        function addLogEntry(text) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = text;
+            hitLog.appendChild(entry);
+            hitLog.scrollTop = hitLog.scrollHeight;
+
+            // Keep only last 50 entries
+            while (hitLog.children.length > 50) {
+                hitLog.removeChild(hitLog.firstChild);
+            }
+        }
+
+        function flashPad(pad, velocity) {
+            // Set velocity bar
+            const fill = pad.querySelector('.velocity-fill');
+            const pct = Math.round((velocity / 127) * 100);
+            fill.style.width = pct + '%';
+
+            // Add hit class
+            pad.classList.add('hit');
+
+            // Remove after short delay
+            clearTimeout(pad._timeout);
+            pad._timeout = setTimeout(() => {
+                pad.classList.remove('hit');
+            }, 120);
+        }
+
+        function onMIDIMessage(event) {
+            const [status, note, velocity] = event.data;
+
+            // Note On messages: status 0x90-0x9F with velocity > 0
+            if ((status & 0xF0) === 0x90 && velocity > 0) {
+                const pad = noteTopad[note];
+                const timestamp = new Date().toLocaleTimeString('en-US', {
+                    hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3
+                });
+
+                if (pad) {
+                    flashPad(pad, velocity);
+                    addLogEntry(`${timestamp}  ${pad.dataset.drum.toUpperCase().padEnd(10)} note:${String(note).padStart(3)}  vel:${String(velocity).padStart(3)}`);
+                } else {
+                    unknownNotes.add(note);
+                    unknownHitsEl.textContent = `Unmapped notes detected: ${[...unknownNotes].sort((a,b) => a-b).join(', ')} — these may be rim shots or pedal variations`;
+                    addLogEntry(`${timestamp}  ${'UNKNOWN'.padEnd(10)} note:${String(note).padStart(3)}  vel:${String(velocity).padStart(3)}`);
+                }
+            }
+        }
+
+        function onMIDISuccess(midiAccess) {
+            let connected = false;
+
+            function connectInputs() {
+                connected = false;
+                for (const input of midiAccess.inputs.values()) {
+                    input.onmidimessage = onMIDIMessage;
+                    connected = true;
+                    statusEl.textContent = `Connected: ${input.name}`;
+                    statusEl.className = 'connected';
+                    addLogEntry(`MIDI device connected: ${input.name}`);
+                }
+                if (!connected) {
+                    statusEl.textContent = 'No MIDI device connected — plug in your drum kit via USB';
+                    statusEl.className = 'disconnected';
+                }
+            }
+
+            connectInputs();
+
+            // Listen for hot-plug
+            midiAccess.onstatechange = (e) => {
+                connectInputs();
+                if (e.port.state === 'disconnected') {
+                    addLogEntry(`MIDI device disconnected: ${e.port.name}`);
+                }
+            };
+        }
+
+        function onMIDIFailure(err) {
+            statusEl.textContent = 'MIDI access denied — please allow MIDI access and reload';
+            statusEl.className = 'disconnected';
+            console.error('MIDI access failed:', err);
+        }
+
+        // Check for Web MIDI support
+        if (navigator.requestMIDIAccess) {
+            navigator.requestMIDIAccess({ sysex: false })
+                .then(onMIDISuccess, onMIDIFailure);
+        } else {
+            statusEl.textContent = 'Web MIDI not supported — use Chrome or Edge';
+            statusEl.className = 'unsupported';
+        }
+    </script>
+</body>
+</html>
